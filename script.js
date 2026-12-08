@@ -104,7 +104,6 @@ function toggleTask(id, li) {
 
   // Mostra o check animando antes de a tarefa mudar de aba
   li.classList.toggle('done', t.done);
-  li.querySelector('.check-btn').textContent = t.done ? '✓' : '';
   updateStats();
   setTimeout(render, 380);
 }
@@ -179,6 +178,9 @@ function hideToast() { $('toast').classList.remove('show'); }
 // ════════════════════════════════════════════════════
 //  RENDERIZAÇÃO
 // ════════════════════════════════════════════════════
+const ICON_EDIT = '<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/></svg>';
+const ICON_DEL  = '<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l.8 10h6.4L14 6"/></svg>';
+
 function buildItem(t) {
   const li = document.createElement('li');
   li.className = 'item task-item' + (t.done ? ' done' : '');
@@ -186,8 +188,7 @@ function buildItem(t) {
   const chk = document.createElement('button');
   chk.className = 'check-btn';
   chk.type = 'button';
-  chk.textContent = t.done ? '✓' : '';
-  chk.setAttribute('aria-label', t.done ? 'Desmarcar' : 'Concluir');
+    chk.setAttribute('aria-label', t.done ? 'Desmarcar' : 'Concluir');
   chk.addEventListener('click', () => toggleTask(t.id, li));
 
   const span = document.createElement('span');
@@ -202,7 +203,7 @@ function buildItem(t) {
   const edit = document.createElement('button');
   edit.className = 'icon-btn';
   edit.type = 'button';
-  edit.textContent = '✎';
+  edit.innerHTML = ICON_EDIT;
   edit.title = 'Editar';
   edit.setAttribute('aria-label', 'Editar');
   edit.addEventListener('click', () => startEdit(t, li, span));
@@ -210,7 +211,7 @@ function buildItem(t) {
   const del = document.createElement('button');
   del.className = 'icon-btn del';
   del.type = 'button';
-  del.innerHTML = '&#10005;';
+  del.innerHTML = ICON_DEL;
   del.title = 'Excluir';
   del.setAttribute('aria-label', 'Excluir');
   del.addEventListener('click', () => deleteTask(t.id, li));
@@ -257,14 +258,14 @@ function render() {
   if (visible.length === 0 && $('loading').classList.contains('hidden')) {
     const doneCount = tasks.filter(t => t.done).length;
     if (filter === 'done') {
-      $('empty-icon').textContent = '🗂️';
-      $('empty-text').innerHTML = 'Nenhuma tarefa concluída ainda.';
+      $('empty-icon').textContent = 'Nenhuma tarefa concluída';
+      $('empty-text').textContent = 'As tarefas que você marcar aparecem aqui.';
     } else if (doneCount > 0) {
-      $('empty-icon').textContent = '🎉';
-      $('empty-text').innerHTML = 'Tudo feito por hoje!<br>Aproveite o descanso.';
+      $('empty-icon').textContent = 'Tudo feito por hoje';
+      $('empty-text').textContent = 'Todas as tarefas do dia foram concluídas.';
     } else {
-      $('empty-icon').textContent = '✨';
-      $('empty-text').innerHTML = 'Nada pendente por aqui.<br>Adicione uma tarefa acima!';
+      $('empty-icon').textContent = 'Nada pendente';
+      $('empty-text').textContent = 'Escreva uma tarefa no campo acima e pressione Enter.';
     }
     empty.style.display = 'block';
   } else {
@@ -279,29 +280,35 @@ function updateStats() {
   const done = tasks.filter(t => t.done).length;
   const pending = total - done;
 
-  $('count-total').textContent = total;
-  $('count-done').textContent = done;
-  $('count-pending').textContent = pending;
   $('badge-pending').textContent = pending;
   $('badge-done').textContent = done;
   $('clear-done').disabled = done === 0;
 
-  // Anel de progresso do dia
+  // Barra de progresso do dia
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
-  const circ = 2 * Math.PI * 27;
-  $('ring-fill').style.strokeDashoffset = circ * (1 - pct / 100);
+  $('ring-fill').style.width = pct + '%';
   $('ring-pct').textContent = pct + '%';
-  $('day-ring').classList.toggle('complete', total > 0 && done === total);
-  $('day-ring').setAttribute('aria-label', 'Progresso do dia: ' + pct + '%');
+  $('meter-summary').textContent =
+    total === 0 ? 'Nenhuma tarefa ainda'
+    : done === total ? 'Todas as ' + total + ' tarefas concluídas'
+    : done + ' de ' + total + (total === 1 ? ' tarefa concluída' : ' tarefas concluídas');
+  const meter = $('day-ring');
+  meter.classList.toggle('complete', total > 0 && done === total);
+  meter.setAttribute('aria-valuenow', String(pct));
 }
 
 function renderHeader() {
   const now = new Date();
   const h = now.getHours();
   const greet = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  $('greeting').textContent = greet + ' 👋';
-  $('today-date').textContent =
-    now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('greeting').textContent = greet + '.';
+  const wd = now.toLocaleDateString('pt-BR', { weekday: 'long' });
+  const dm = now.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  const h1 = $('today-date');
+  h1.innerHTML = '';
+  const a = document.createElement('span'); a.className = 'wd'; a.textContent = wd.charAt(0).toUpperCase() + wd.slice(1);
+  const b = document.createElement('span'); b.className = 'dm'; b.textContent = dm;
+  h1.append(a, b);
 }
 
 // ════════════════════════════════════════════════════

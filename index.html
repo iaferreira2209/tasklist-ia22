@@ -4,102 +4,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#eef1f8" />
-  <title>Lista de Tarefas</title>
+  <meta name="theme-color" content="#12332B" />
+  <title>Tarefas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Hanken+Grotesk:wght@400;500;600&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
+  <main class="app">
 
-  <main class="card">
-
-    <!-- Cabeçalho -->
-    <header class="hero">
-      <div class="hero-text">
-        <p class="label" id="greeting">Organização pessoal</p>
-        <h1>Lista de Tarefas</h1>
-        <p class="today" id="today-date"></p>
+    <!-- Painel do dia -->
+    <section class="day">
+      <div class="day-top">
+        <span class="brand">
+          <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="1" y="1" width="18" height="18" rx="5" />
+            <path d="M6 10.4l2.6 2.6L14 7.6" />
+          </svg>
+          Tarefas
+        </span>
+        <span class="sync" id="footer-info"><span class="sync-dot"></span><span id="sync-text">Conectando…</span></span>
       </div>
 
-      <div class="ring" id="day-ring" role="img" aria-label="Progresso do dia">
-        <svg viewBox="0 0 64 64">
-          <circle class="ring-track" cx="32" cy="32" r="27" />
-          <circle class="ring-fill" id="ring-fill" cx="32" cy="32" r="27" />
-        </svg>
-        <div class="ring-label">
-          <span class="ring-pct" id="ring-pct">0%</span>
-          <span class="ring-sub">do dia</span>
-        </div>
-      </div>
-    </header>
+      <p class="greeting" id="greeting">Olá.</p>
+      <h1 class="date" id="today-date">Hoje</h1>
 
-    <!-- Contadores -->
-    <div class="stats">
-      <div class="stat">
-        <span class="stat-num" id="count-total">0</span>
-        <span class="stat-lbl">total</span>
-      </div>
-      <div class="stat stat-done">
-        <span class="stat-num" id="count-done">0</span>
-        <span class="stat-lbl">concluídas</span>
-      </div>
-      <div class="stat stat-pending">
-        <span class="stat-num" id="count-pending">0</span>
-        <span class="stat-lbl">pendentes</span>
-      </div>
-    </div>
-
-    <!-- Campo de adicionar -->
-    <div class="composer" id="composer">
-      <input type="text" id="task-input" placeholder="O que você precisa fazer?" maxlength="120"
-        autocomplete="off" aria-label="Nova tarefa" />
-      <button class="btn-add" id="add-btn" type="button" title="Adicionar" aria-label="Adicionar">+</button>
-    </div>
-    <p class="composer-hint">Pressione Enter para adicionar</p>
-
-    <!-- Tarefas do Dia -->
-    <div class="tasks-header">
-      <div class="section-title">
-        <span class="section-icon">📌</span>
-        <span>Tarefas do Dia</span>
+      <div class="meter" id="day-ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="meter-track"><div class="meter-fill" id="ring-fill"></div></div>
+        <p class="meter-text">
+          <span id="meter-summary">Nenhuma tarefa ainda</span>
+          <span class="meter-pct" id="ring-pct">0%</span>
+        </p>
       </div>
 
-      <div class="segmented" role="tablist">
-        <button class="filter-btn active" data-filter="pending" role="tab">
-          Pendentes <span class="badge" id="badge-pending">0</span>
-        </button>
-        <button class="filter-btn" data-filter="done" role="tab">
-          Concluídas <span class="badge" id="badge-done">0</span>
+      <div class="composer" id="composer">
+        <input type="text" id="task-input" placeholder="Adicionar uma tarefa" maxlength="120"
+          autocomplete="off" aria-label="Nova tarefa" />
+        <button class="btn-add" id="add-btn" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+          <span>Adicionar</span>
         </button>
       </div>
-    </div>
+    </section>
 
     <!-- Lista -->
-    <ul id="task-list" class="list"></ul>
+    <section class="sheet">
+      <div class="sheet-head">
+        <div class="tabs" role="tablist">
+          <button class="filter-btn active" data-filter="pending" role="tab">
+            Pendentes <span class="count" id="badge-pending">0</span>
+          </button>
+          <button class="filter-btn" data-filter="done" role="tab">
+            Concluídas <span class="count" id="badge-done">0</span>
+          </button>
+        </div>
+        <button class="btn-clear" id="clear-done" type="button">Limpar<span class="long"> concluídas</span></button>
+      </div>
 
-    <!-- Carregando -->
-    <div class="skeleton" id="loading">
-      <div class="sk-line"></div>
-      <div class="sk-line"></div>
-      <div class="sk-line"></div>
-    </div>
+      <ul id="task-list" class="list"></ul>
 
-    <!-- Estado vazio -->
-    <div class="empty" id="empty-state">
-      <div class="empty-icon" id="empty-icon">✨</div>
-      <p id="empty-text">Nada pendente por aqui.<br>Adicione uma tarefa acima!</p>
-    </div>
+      <div class="skeleton" id="loading">
+        <div class="sk-line"></div>
+        <div class="sk-line"></div>
+        <div class="sk-line"></div>
+      </div>
 
-    <!-- Rodapé -->
-    <footer class="footer">
-      <span class="sync" id="footer-info"><span class="sync-dot"></span><span id="sync-text">Conectando…</span></span>
-      <button class="btn-clear" id="clear-done" type="button">Limpar concluídas</button>
-    </footer>
+      <div class="empty" id="empty-state">
+        <svg class="empty-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="20" />
+          <path d="M16 24.5l5.5 5.5L32 19" />
+        </svg>
+        <p class="empty-title" id="empty-icon">Nada pendente</p>
+        <p class="empty-text" id="empty-text">Escreva uma tarefa no campo acima e pressione Enter.</p>
+      </div>
+    </section>
 
-    <p class="tip">Dica: dê dois cliques (ou toque no ✎) para editar uma tarefa.</p>
+    <p class="tip">Clique duas vezes em uma tarefa para editar.</p>
   </main>
 
   <!-- Aviso com "Desfazer" -->
