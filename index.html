@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f0e8" />
+  <meta name="theme-color" content="#eef1f8" />
   <title>Lista de Tarefas</title>
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;700&display=swap"
@@ -68,36 +68,9 @@
     <div class="composer" id="composer">
       <input type="text" id="task-input" placeholder="O que você precisa fazer?" maxlength="120"
         autocomplete="off" aria-label="Nova tarefa" />
-      <button class="chip-routine" id="routine-chip" type="button" aria-pressed="false"
-        title="Adicionar à Rotina Diária (repete todo dia)">
-        🔁 <span>Rotina</span>
-      </button>
       <button class="btn-add" id="add-btn" type="button" title="Adicionar" aria-label="Adicionar">+</button>
     </div>
-    <p class="composer-hint" id="composer-hint"><span class="long">Enter para adicionar · </span>toque em <b>🔁</b> para repetir todo dia (rotina)</p>
-
-    <!-- Rotina Diária -->
-    <section class="routine-section" id="routine-section">
-      <button class="routine-header" id="routine-toggle" type="button" aria-expanded="true">
-        <span class="section-title">
-          <span class="section-icon">🔁</span>
-          <span>Rotina Diária</span>
-        </span>
-        <span class="routine-meta">
-          <span class="mini-bar"><span class="mini-bar-fill" id="progress-bar-fill"></span></span>
-          <span class="routine-progress" id="routine-progress">0/0</span>
-          <span class="chevron" id="routine-chevron">▾</span>
-        </span>
-      </button>
-
-      <div class="routine-body" id="routine-body">
-        <p class="routine-done-msg" id="routine-done-msg">Rotina completa hoje! 🎉</p>
-        <ul id="routine-list" class="list"></ul>
-        <div class="empty" id="routine-empty">
-          <p>Nenhuma rotina ainda.<br>Ative <b>🔁 Rotina</b> no campo acima para criar hábitos diários.</p>
-        </div>
-      </div>
-    </section>
+    <p class="composer-hint">Pressione Enter para adicionar</p>
 
     <!-- Tarefas do Dia -->
     <div class="tasks-header">

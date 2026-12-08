@@ -9,19 +9,10 @@ const db = supabase.createClient(supabaseUrl, supabaseKey);
 //  ESTADO
 // ════════════════════════════════════════════════════
 let tasks = [];
-let routineTasks = [];
 let filter = 'pending';
-let isRoutineMode = false;
-let routineOpen = localStorage.getItem('routine_open') !== '0';
-let loadedDate = todayKey();
 
 const $ = id => document.getElementById(id);
 
-function todayKey() {
-  // Data local (não UTC), para a rotina virar à meia-noite do Brasil
-  const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
 
 // ════════════════════════════════════════════════════
 //  STATUS DE SINCRONIZAÇÃO (rodapé)
@@ -75,33 +66,18 @@ async function loadAll() {
     return;
   }
 
+  // Só tarefas avulsas (itens antigos da rotina ficam guardados no banco, mas não aparecem)
   tasks = sortItems(data.filter(t => t.tipo === 'avulsa').map(toItem));
-  routineTasks = sortItems(data.filter(t => t.tipo === 'rotina').map(toItem));
-
-  // Desmarca a rotina quando o dia muda
-  const lastDate = localStorage.getItem('routine_last_date');
-  const today = todayKey();
-  // (a versão antiga gravava a data em UTC, que à noite já é "amanhã";
-  //  nesse caso não desmarca nada)
-  if (lastDate !== today && !(lastDate && lastDate > today)) {
-    localStorage.setItem('routine_last_date', today);
-    if (routineTasks.some(t => t.done)) {
-      routineTasks.forEach(t => t.done = false);
-      await run(db.from('tarefas').update({ concluida: false }).eq('tipo', 'rotina'));
-    }
-  }
-  loadedDate = today;
 
   setSync('ok', 'Salvo na nuvem');
-  renderAll();
+  render();
 }
 
-// ════════════════════════════════════════════════════
-//  AÇÕES (servem para tarefas avulsas e rotina)
-// ════════════════════════════════════════════════════
-function listOf(tipo) { return tipo === 'rotina' ? routineTasks : tasks; }
 
-async function addItem(text, tipo) {
+// ════════════════════════════════════════════════════
+//  AÇÕES
+// ════════════════════════════════════════════════════
+async function addTask(text) {
   text = text.trim();
   if (!text) {
     const c = $('composer');
@@ -110,19 +86,18 @@ async function addItem(text, tipo) {
   }
 
   const { data, error } = await run(
-    db.from('tarefas').insert([{ texto: text, concluida: false, tipo }]).select()
+    db.from('tarefas').insert([{ texto: text, concluida: false, tipo: 'avulsa' }]).select()
   );
 
   if (!error && data) {
-    listOf(tipo).push(toItem(data[0]));
-    if (tipo === 'avulsa' && filter === 'done') setFilter('pending');
-    if (tipo === 'rotina' && !routineOpen) toggleRoutineOpen();
-    renderAll();
+    tasks.push(toItem(data[0]));
+    if (filter === 'done') setFilter('pending');
+    else render();
   }
 }
 
-function toggleItem(id, tipo, li) {
-  const t = listOf(tipo).find(t => t.id === id);
+function toggleTask(id, li) {
+  const t = tasks.find(t => t.id === id);
   if (!t) return;
   t.done = !t.done;
   run(db.from('tarefas').update({ concluida: t.done }).eq('id', id));
@@ -131,12 +106,11 @@ function toggleItem(id, tipo, li) {
   li.classList.toggle('done', t.done);
   li.querySelector('.check-btn').textContent = t.done ? '✓' : '';
   updateStats();
-  if (tipo === 'avulsa') setTimeout(render, 380);
-  else renderRoutine();
+  setTimeout(render, 380);
 }
 
-async function renameItem(id, tipo, newText) {
-  const t = listOf(tipo).find(t => t.id === id);
+async function renameTask(id, newText) {
+  const t = tasks.find(t => t.id === id);
   newText = newText.trim();
   if (!t || !newText || newText === t.text) return;
   t.text = newText;
@@ -144,9 +118,9 @@ async function renameItem(id, tipo, newText) {
 }
 
 // ── Exclusão com "Desfazer" ──────────────────────────
-// Os itens somem da tela na hora, mas só são apagados do banco
+// As tarefas somem da tela na hora, mas só são apagadas do banco
 // depois de alguns segundos — dá tempo de desfazer.
-let pendingDelete = null;   // { items: [{item, tipo, index}], timer }
+let pendingDelete = null;   // { items: [{item, index}], timer }
 
 function commitPendingDelete() {
   if (!pendingDelete) return;
@@ -159,42 +133,35 @@ function commitPendingDelete() {
 
 function scheduleDelete(entries, message) {
   commitPendingDelete();   // confirma qualquer exclusão anterior
-  pendingDelete = {
-    items: entries,
-    timer: setTimeout(commitPendingDelete, 5000),
-  };
+  pendingDelete = { items: entries, timer: setTimeout(commitPendingDelete, 5000) };
   showToast(message);
 }
 
 function undoDelete() {
   if (!pendingDelete) return;
   clearTimeout(pendingDelete.timer);
-  // Recoloca na posição original
-  [...pendingDelete.items].sort((a, b) => a.index - b.index).forEach(p => {
-    listOf(p.tipo).splice(p.index, 0, p.item);
-  });
+  [...pendingDelete.items].sort((a, b) => a.index - b.index)
+    .forEach(p => tasks.splice(p.index, 0, p.item));
   pendingDelete = null;
   hideToast();
-  renderAll();
+  render();
 }
 
-function deleteItem(id, tipo, li) {
-  const list = listOf(tipo);
-  const index = list.findIndex(t => t.id === id);
+function deleteTask(id, li) {
+  const index = tasks.findIndex(t => t.id === id);
   if (index < 0) return;
-  const [item] = list.splice(index, 1);
-
+  const [item] = tasks.splice(index, 1);
   li.classList.add('removing');
-  setTimeout(() => (tipo === 'rotina' ? renderRoutine() : render()), 200);
-  scheduleDelete([{ item, tipo, index }], tipo === 'rotina' ? 'Rotina excluída' : 'Tarefa excluída');
+  setTimeout(render, 200);
+  scheduleDelete([{ item, index }], 'Tarefa excluída');
 }
 
 function clearDone() {
   const entries = [];
-  tasks.forEach((item, index) => { if (item.done) entries.push({ item, tipo: 'avulsa', index }); });
+  tasks.forEach((item, index) => { if (item.done) entries.push({ item, index }); });
   if (entries.length === 0) return;
   tasks = tasks.filter(t => !t.done);
-  renderAll();
+  render();
   const n = entries.length;
   scheduleDelete(entries, n === 1 ? '1 tarefa removida' : n + ' tarefas removidas');
 }
@@ -212,22 +179,22 @@ function hideToast() { $('toast').classList.remove('show'); }
 // ════════════════════════════════════════════════════
 //  RENDERIZAÇÃO
 // ════════════════════════════════════════════════════
-function buildItem(t, tipo) {
+function buildItem(t) {
   const li = document.createElement('li');
-  li.className = 'item' + (tipo === 'rotina' ? ' routine-item' : ' task-item') + (t.done ? ' done' : '');
+  li.className = 'item task-item' + (t.done ? ' done' : '');
 
   const chk = document.createElement('button');
   chk.className = 'check-btn';
   chk.type = 'button';
   chk.textContent = t.done ? '✓' : '';
   chk.setAttribute('aria-label', t.done ? 'Desmarcar' : 'Concluir');
-  chk.addEventListener('click', () => toggleItem(t.id, tipo, li));
+  chk.addEventListener('click', () => toggleTask(t.id, li));
 
   const span = document.createElement('span');
   span.className = 'task-text';
   span.textContent = t.text;
   span.title = 'Dois cliques para editar';
-  span.addEventListener('dblclick', () => startEdit(t, tipo, li, span));
+  span.addEventListener('dblclick', () => startEdit(t, li, span));
 
   const actions = document.createElement('div');
   actions.className = 'item-actions';
@@ -238,7 +205,7 @@ function buildItem(t, tipo) {
   edit.textContent = '✎';
   edit.title = 'Editar';
   edit.setAttribute('aria-label', 'Editar');
-  edit.addEventListener('click', () => startEdit(t, tipo, li, span));
+  edit.addEventListener('click', () => startEdit(t, li, span));
 
   const del = document.createElement('button');
   del.className = 'icon-btn del';
@@ -246,14 +213,14 @@ function buildItem(t, tipo) {
   del.innerHTML = '&#10005;';
   del.title = 'Excluir';
   del.setAttribute('aria-label', 'Excluir');
-  del.addEventListener('click', () => deleteItem(t.id, tipo, li));
+  del.addEventListener('click', () => deleteTask(t.id, li));
 
   actions.append(edit, del);
   li.append(chk, span, actions);
   return li;
 }
 
-function startEdit(t, tipo, li, span) {
+function startEdit(t, li, span) {
   if (li.querySelector('.edit-input')) return;
   const input = document.createElement('input');
   input.className = 'edit-input';
@@ -267,7 +234,7 @@ function startEdit(t, tipo, li, span) {
   const finish = async save => {
     if (finished) return;
     finished = true;
-    if (save) await renameItem(t.id, tipo, input.value);
+    if (save) await renameTask(t.id, input.value);
     span.textContent = t.text;
     input.replaceWith(span);
   };
@@ -285,7 +252,7 @@ function render() {
   const visible = tasks.filter(t => (filter === 'done' ? t.done : !t.done));
 
   list.innerHTML = '';
-  visible.forEach(t => list.appendChild(buildItem(t, 'avulsa')));
+  visible.forEach(t => list.appendChild(buildItem(t)));
 
   if (visible.length === 0 && $('loading').classList.contains('hidden')) {
     const doneCount = tasks.filter(t => t.done).length;
@@ -307,40 +274,17 @@ function render() {
   updateStats();
 }
 
-function renderRoutine() {
-  const list = $('routine-list');
-  const total = routineTasks.length;
-  const done = routineTasks.filter(t => t.done).length;
-  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
-
-  $('progress-bar-fill').style.width = pct + '%';
-  $('routine-progress').textContent = done + '/' + total;
-  $('routine-done-msg').classList.toggle('visible', total > 0 && done === total);
-
-  list.innerHTML = '';
-  routineTasks.forEach(t => list.appendChild(buildItem(t, 'rotina')));
-  $('routine-empty').style.display = total === 0 ? 'block' : 'none';
-
-  updateStats();
-}
-
-function renderAll() {
-  render();
-  renderRoutine();
-}
-
 function updateStats() {
-  const total = tasks.length + routineTasks.length;
-  const done = tasks.filter(t => t.done).length + routineTasks.filter(t => t.done).length;
+  const total = tasks.length;
+  const done = tasks.filter(t => t.done).length;
   const pending = total - done;
-  const taskDone = tasks.filter(t => t.done).length;
 
   $('count-total').textContent = total;
   $('count-done').textContent = done;
   $('count-pending').textContent = pending;
-  $('badge-pending').textContent = tasks.length - taskDone;
-  $('badge-done').textContent = taskDone;
-  $('clear-done').disabled = taskDone === 0;
+  $('badge-pending').textContent = pending;
+  $('badge-done').textContent = done;
+  $('clear-done').disabled = done === 0;
 
   // Anel de progresso do dia
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -363,42 +307,18 @@ function renderHeader() {
 // ════════════════════════════════════════════════════
 //  EVENTOS
 // ════════════════════════════════════════════════════
-function setRoutineMode(on) {
-  isRoutineMode = on;
-  $('routine-chip').setAttribute('aria-pressed', String(on));
-  $('composer').classList.toggle('routine-mode', on);
-  $('task-input').placeholder = on ? 'Novo hábito diário… (ex: beber água)' : 'O que você precisa fazer?';
-}
-
 function setFilter(f) {
   filter = f;
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
   render();
 }
 
-function toggleRoutineOpen() {
-  routineOpen = !routineOpen;
-  localStorage.setItem('routine_open', routineOpen ? '1' : '0');
-  applyRoutineOpen();
-}
-
-function applyRoutineOpen() {
-  $('routine-body').classList.toggle('collapsed', !routineOpen);
-  $('routine-chevron').classList.toggle('collapsed', !routineOpen);
-  $('routine-toggle').setAttribute('aria-expanded', String(routineOpen));
-}
-
 function submit() {
   const inp = $('task-input');
-  addItem(inp.value, isRoutineMode ? 'rotina' : 'avulsa');
+  addTask(inp.value);
   inp.value = '';
   inp.focus();
 }
-
-$('routine-chip').addEventListener('click', () => {
-  setRoutineMode(!isRoutineMode);
-  $('task-input').focus();
-});
 
 $('add-btn').addEventListener('click', submit);
 $('task-input').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
@@ -408,20 +328,15 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
 });
 
 $('clear-done').addEventListener('click', clearDone);
-$('routine-toggle').addEventListener('click', toggleRoutineOpen);
 $('toast-undo').addEventListener('click', undoDelete);
 
-// Se a aba ficar aberta de um dia para o outro, recarrega ao voltar
+// Atualiza saudação/data ao voltar para a aba
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    renderHeader();
-    if (todayKey() !== loadedDate) loadAll();
-  }
+  if (document.visibilityState === 'visible') renderHeader();
 });
 
 // ════════════════════════════════════════════════════
 //  INICIA O APLICATIVO
 // ════════════════════════════════════════════════════
 renderHeader();
-applyRoutineOpen();
 loadAll();
