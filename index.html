@@ -4,9 +4,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f0e8" />
   <title>Lista de Tarefas</title>
   <link
-    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;700&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -25,100 +26,125 @@
     </a>
   </nav>
 
-  <div class="card">
+  <main class="card">
 
     <!-- Cabeçalho -->
-    <header>
-      <p class="label">Organização pessoal</p>
-      <h1>Lista de<br>Tarefas</h1>
-      <div class="stats">
-        <div class="stat">
-          <span class="stat-num" id="count-total">0</span>
-          <span class="stat-lbl">total</span>
-        </div>
-        <div class="divider"></div>
-        <div class="stat">
-          <span class="stat-num" id="count-done">0</span>
-          <span class="stat-lbl">concluídas</span>
-        </div>
-        <div class="divider"></div>
-        <div class="stat">
-          <span class="stat-num" id="count-pending">0</span>
-          <span class="stat-lbl">pendentes</span>
+    <header class="hero">
+      <div class="hero-text">
+        <p class="label" id="greeting">Organização pessoal</p>
+        <h1>Lista de Tarefas</h1>
+        <p class="today" id="today-date"></p>
+      </div>
+
+      <div class="ring" id="day-ring" role="img" aria-label="Progresso do dia">
+        <svg viewBox="0 0 64 64">
+          <circle class="ring-track" cx="32" cy="32" r="27" />
+          <circle class="ring-fill" id="ring-fill" cx="32" cy="32" r="27" />
+        </svg>
+        <div class="ring-label">
+          <span class="ring-pct" id="ring-pct">0%</span>
+          <span class="ring-sub">do dia</span>
         </div>
       </div>
     </header>
 
-    <!-- Input único com toggle de rotina -->
-    <div class="input-area">
-      <div class="input-row">
-        <input type="text" id="task-input" placeholder="Adicionar nova tarefa…" maxlength="120" />
-        <button class="btn-add" id="add-btn" title="Adicionar">+</button>
+    <!-- Contadores -->
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-num" id="count-total">0</span>
+        <span class="stat-lbl">total</span>
       </div>
-      <div class="routine-toggle-row">
-        <label class="toggle-label" id="toggle-label">
-          <div class="toggle-box" id="toggle-box"></div>
-          Adicionar à Rotina Diária
-        </label>
-        <span class="toggle-hint" id="routine-hint">🔁 Rotina</span>
+      <div class="stat stat-done">
+        <span class="stat-num" id="count-done">0</span>
+        <span class="stat-lbl">concluídas</span>
+      </div>
+      <div class="stat stat-pending">
+        <span class="stat-num" id="count-pending">0</span>
+        <span class="stat-lbl">pendentes</span>
       </div>
     </div>
 
+    <!-- Campo de adicionar -->
+    <div class="composer" id="composer">
+      <input type="text" id="task-input" placeholder="O que você precisa fazer?" maxlength="120"
+        autocomplete="off" aria-label="Nova tarefa" />
+      <button class="chip-routine" id="routine-chip" type="button" aria-pressed="false"
+        title="Adicionar à Rotina Diária (repete todo dia)">
+        🔁 <span>Rotina</span>
+      </button>
+      <button class="btn-add" id="add-btn" type="button" title="Adicionar" aria-label="Adicionar">+</button>
+    </div>
+    <p class="composer-hint" id="composer-hint"><span class="long">Enter para adicionar · </span>toque em <b>🔁</b> para repetir todo dia (rotina)</p>
+
     <!-- Rotina Diária -->
-    <section class="routine-section">
-      <div class="section-header" id="routine-toggle">
-        <div class="section-title">
+    <section class="routine-section" id="routine-section">
+      <button class="routine-header" id="routine-toggle" type="button" aria-expanded="true">
+        <span class="section-title">
           <span class="section-icon">🔁</span>
           <span>Rotina Diária</span>
-        </div>
-        <div class="routine-meta">
+        </span>
+        <span class="routine-meta">
+          <span class="mini-bar"><span class="mini-bar-fill" id="progress-bar-fill"></span></span>
           <span class="routine-progress" id="routine-progress">0/0</span>
           <span class="chevron" id="routine-chevron">▾</span>
-        </div>
-      </div>
+        </span>
+      </button>
 
       <div class="routine-body" id="routine-body">
-        <p class="routine-date" id="routine-date"></p>
-        <div class="progress-bar-wrap">
-          <div class="progress-bar-fill" id="progress-bar-fill"></div>
-        </div>
-        <ul id="routine-list"></ul>
+        <p class="routine-done-msg" id="routine-done-msg">Rotina completa hoje! 🎉</p>
+        <ul id="routine-list" class="list"></ul>
         <div class="empty" id="routine-empty">
-          <div class="empty-icon">🔁</div>
-          <p>Nenhuma rotina cadastrada.<br>Marque a caixinha acima para adicionar!</p>
+          <p>Nenhuma rotina ainda.<br>Ative <b>🔁 Rotina</b> no campo acima para criar hábitos diários.</p>
         </div>
       </div>
     </section>
 
     <!-- Tarefas do Dia -->
-    <div class="section-header static-header">
+    <div class="tasks-header">
       <div class="section-title">
         <span class="section-icon">📌</span>
         <span>Tarefas do Dia</span>
       </div>
-    </div>
 
-    <!-- Filtros -->
-    <div class="filters">
-      <button class="filter-btn active" data-filter="pending">Pendentes</button>
-      <button class="filter-btn" data-filter="done">Concluídas</button>
+      <div class="segmented" role="tablist">
+        <button class="filter-btn active" data-filter="pending" role="tab">
+          Pendentes <span class="badge" id="badge-pending">0</span>
+        </button>
+        <button class="filter-btn" data-filter="done" role="tab">
+          Concluídas <span class="badge" id="badge-done">0</span>
+        </button>
+      </div>
     </div>
 
     <!-- Lista -->
-    <ul id="task-list"></ul>
+    <ul id="task-list" class="list"></ul>
+
+    <!-- Carregando -->
+    <div class="skeleton" id="loading">
+      <div class="sk-line"></div>
+      <div class="sk-line"></div>
+      <div class="sk-line"></div>
+    </div>
 
     <!-- Estado vazio -->
     <div class="empty" id="empty-state">
-      <div class="empty-icon">📋</div>
-      <p>Nenhuma tarefa por aqui.<br>Adicione uma acima!</p>
+      <div class="empty-icon" id="empty-icon">✨</div>
+      <p id="empty-text">Nada pendente por aqui.<br>Adicione uma tarefa acima!</p>
     </div>
 
     <!-- Rodapé -->
-    <div class="footer">
-      <span id="footer-info">Salvo na nuvem</span>
-      <button class="btn-clear" id="clear-done">Limpar concluídas</button>
-    </div>
+    <footer class="footer">
+      <span class="sync" id="footer-info"><span class="sync-dot"></span><span id="sync-text">Conectando…</span></span>
+      <button class="btn-clear" id="clear-done" type="button">Limpar concluídas</button>
+    </footer>
 
+    <p class="tip">Dica: dê dois cliques (ou toque no ✎) para editar uma tarefa.</p>
+  </main>
+
+  <!-- Aviso com "Desfazer" -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toast-text"></span>
+    <button id="toast-undo" type="button">Desfazer</button>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
