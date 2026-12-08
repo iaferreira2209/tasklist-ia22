@@ -301,7 +301,7 @@ function renderHeader() {
   const now = new Date();
   const h = now.getHours();
   const greet = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  $('greeting').textContent = greet + '.';
+  $('greeting').textContent = greet + ', Igor.';
   const wd = now.toLocaleDateString('pt-BR', { weekday: 'long' });
   const dm = now.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
   const h1 = $('today-date');
@@ -346,4 +346,5 @@ document.addEventListener('visibilitychange', () => {
 //  INICIA O APLICATIVO
 // ════════════════════════════════════════════════════
 renderHeader();
+setInterval(renderHeader, 60 * 1000);   // troca a saudação sozinha ao longo do dia
 loadAll();
